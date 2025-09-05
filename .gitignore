@@ -1,0 +1,9 @@
+*.log
+target/
+node_modules/
+.env
+*.class
+
+image-app-key.pem
+
+*.pem
