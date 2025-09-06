@@ -1,0 +1,95 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Simple AWS Infrastructure - Free Tier Safe'
+
+Parameters:
+  BucketName:
+    Type: String
+    Default: image-upload-bucket
+
+Resources:
+  # S3 Bucket (no Lambda trigger for now)
+  ImageUploadBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${BucketName}-${AWS::AccountId}"
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders: ['*']
+            AllowedMethods: [GET, PUT, POST, DELETE]
+            AllowedOrigins: ['*']
+            MaxAge: 3600
+
+  # DynamoDB Table
+  ImageMetadataTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: ImageMetadata
+      AttributeDefinitions:
+        - AttributeName: imageId
+          AttributeType: S
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: uploadDate
+          AttributeType: S
+      KeySchema:
+        - AttributeName: imageId
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+      GlobalSecondaryIndexes:
+        - IndexName: UserIndex
+          KeySchema:
+            - AttributeName: userId
+              KeyType: HASH
+            - AttributeName: uploadDate
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  # Cognito User Pool
+  ImageAppUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: ImageAppUserPool
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: false
+          RequireLowercase: false
+          RequireNumbers: false
+          RequireSymbols: false
+
+  # Cognito User Pool Client
+  ImageAppUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: ImageAppClient
+      UserPoolId: !Ref ImageAppUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ADMIN_NO_SRP_AUTH
+        - USER_PASSWORD_AUTH
+
+Outputs:
+  BucketName:
+    Description: S3 Bucket Name
+    Value: !Ref ImageUploadBucket
+    Export:
+      Name: !Sub "${AWS::StackName}-BucketName"
+      
+  DynamoDBTable:
+    Description: DynamoDB Table Name
+    Value: !Ref ImageMetadataTable
+    Export:
+      Name: !Sub "${AWS::StackName}-DynamoDBTable"
+      
+  UserPoolId:
+    Description: Cognito User Pool ID
+    Value: !Ref ImageAppUserPool
+    Export:
+      Name: !Sub "${AWS::StackName}-UserPoolId"
+      
+  UserPoolClientId:
+    Description: Cognito User Pool Client ID
+    Value: !Ref ImageAppUserPoolClient
+    Export:
+      Name: !Sub "${AWS::StackName}-UserPoolClientId"

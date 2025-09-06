@@ -142,7 +142,7 @@ Resources:
   ImageAppEC2:
     Type: AWS::EC2::Instance
     Properties:
-      ImageId: ami-0abcdef1234567890  # Amazon Linux 2023 AMI (update this)
+      ImageId: ami-0b3a73487ec93ea0b  # Amazon Linux 2023 AMI (update this)
       InstanceType: t2.micro
       KeyName: !Ref KeyPairName
       SecurityGroupIds:
